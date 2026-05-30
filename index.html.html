@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古詩填空選擇題 Flashcard</title>
+    <style>
+        :root {
+            --primary-color: #4a5568;
+            --accent-color: #3182ce;
+            --success-color: #38a169;
+            --error-color: #e53e3e;
+            --bg-color: #f7fafc;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #2d3748;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .poem-info {
+            font-size: 1.2rem;
+            color: var(--accent-color);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .poem-author {
+            font-size: 1rem;
+            color: #718096;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #edf2f7;
+            padding: 30px 20px;
+            border-radius: 12px;
+            font-size: 1.4rem;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            min-height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 500;
+            letter-spacing: 2px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        @media (min-width: 480px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-btn {
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            padding: 14px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #f7fafc;
+            border-color: var(--accent-color);
+        }
+
+        /* 答案狀態樣式 */
+        .option-btn.correct {
+            background-color: #c6f6d5 !important;
+            border-color: var(--success-color) !important;
+            color: #22543d !important;
+        }
+
+        .option-btn.wrong {
+            background-color: #fed7d7 !important;
+            border-color: var(--error-color) !important;
+            color: #742a2a !important;
+        }
+
+        .btn-next {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+            display: none; /* 答題後才顯示 */
+            margin: 0 auto;
+        }
+
+        .btn-next:hover {
+            background-color: #2d3748;
+        }
+
+        .result-message {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            min-height: 25px;
+        }
+        .text-success { color: var(--success-color); }
+        .text-error { color: var(--error-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div id="poem-title" class="poem-info">載入中...</div>
+        <div id="poem-author" class="poem-author"></div>
+    </div>
+
+    <div id="card" class="card">
+        詩句載入中...
+    </div>
+
+    <div class="options-grid" id="options-container">
+        <button class="option-btn">選項一</button>
+        <button class="option-btn">選項二</button>
+        <button class="option-btn">選項三</button>
+        <button class="option-btn">選項四</button>
+    </div>
+
+    <div id="result-msg" class="result-message"></div>
+    
+    <button class="btn-next" id="next-btn" onclick="nextQuestion()">下一題</button>
+</div>
+
+<script>
+    // 圖片中的古詩資料庫
+    const poemsData = [
+        {
+            title: "《逢入京使》",
+            author: "岑參",
+            sentences: [
+                ["故園東望路漫漫", "雙袖龍鐘淚不乾"],
+                ["馬上相逢無紙筆", "憑君傳語報平安"]
+            ]
+        },
+        {
+            title: "《春宮曲》",
+            author: "王昌齡",
+            sentences: [
+                ["昨夜風開露井桃", "未央前殿月輪高"],
+                ["平陽歌舞新承寵", "簾外春寒賜錦袍"]
+            ]
+        },
+        {
+            title: "《關山月》",
+            author: "李白",
+            sentences: [
+                ["明月出天山", "蒼茫雲海間"],
+                ["長風幾萬里", "吹度玉門關"],
+                ["漢下白登道", "胡窺青海灣"],
+                ["由來征戰地", "不見有人還"],
+                ["戍客望邊色", "思歸多苦顏"],
+                ["高樓當此夜", "歎息未應閒"]
+            ]
+        },
+        {
+            title: "《古從軍行》",
+            author: "李頎",
+            sentences: [
+                ["白日登山望烽火", "黃昏飲馬傍交河"],
+                ["行人刁斗風沙暗", "公主琵琶幽怨多"],
+                ["野營萬里無城郭", "雨雪紛紛連大漠"],
+                ["胡雁哀鳴夜夜飛", "胡兒眼淚雙雙落"],
+                ["聞道玉門猶被遮", "應將性命逐輕車"],
+                ["年年戰骨埋荒外", "空見葡萄入漢家"]
+            ]
+        }
+    ];
+
+    let allSentencesPool = [];
+    let flatSentences = [];
+    let currentQuestion = null;
+    let hasAnswered = false;
+
+    // 初始化數據，建立題目池與選項干擾池
+    function initData() {
+        flatSentences = [];
+        allSentencesPool = [];
+        
+        poemsData.forEach(poem => {
+            poem.sentences.forEach(pair => {
+                // 用於抽題的結構
+                flatSentences.push({
+                    title: poem.title,
+                    author: poem.author,
+                    pair: pair
+                });
+                // 把所有單句丟進池子，當作錯誤選項的素材
+                allSentencesPool.push(pair[0], pair[1]);
+            });
+        });
+    }
+
+    // 隨機出一題
+    function nextQuestion() {
+        if (flatSentences.length === 0) initData();
+        hasAnswered = false;
+        
+        // 隱藏下一題按鈕，清空訊息
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('result-msg').innerHTML = '';
+
+        // 隨機選一句詩
+        const randomIndex = Math.floor(Math.random() * flatSentences.length);
+        const selected = flatSentences[randomIndex];
+        
+        // 隨機決定挖空前半句(0)還是後半句(1)
+        const blankIndex = Math.floor(Math.random() * 2); 
+        const showIndex = blankIndex === 0 ? 1 : 0;
+
+        currentQuestion = {
+            title: selected.title,
+            author: selected.author,
+            showText: selected.pair[showIndex],
+            correctAnswer: selected.pair[blankIndex],
+            blankIndex: blankIndex
+        };
+
+        // 渲染題目
+        document.getElementById('poem-title').innerText = currentQuestion.title;
+        document.getElementById('poem-author').innerText = currentQuestion.author;
+        
+        if (currentQuestion.blankIndex === 0) {
+            document.getElementById('card').innerText = `________，${currentQuestion.showText}。`;
+        } else {
+            document.getElementById('card').innerText = `${currentQuestion.showText}，________。`;
+        }
+
+        // 生成選項
+        generateOptions(currentQuestion.correctAnswer);
+    }
+
+    // 生成不重複的四個選項並打亂
+    function generateOptions(correctAnswer) {
+        const options = [correctAnswer];
+        
+        // 篩選出跟正確答案不同的句子
+        const filteredPool = allSentencesPool.filter(sentence => sentence !== correctAnswer);
+        
+        // 隨機挑選3個錯誤答案
+        while (options.length < 4) {
+            const randomWrong = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+            if (!options.includes(randomWrong)) {
+                options.push(randomWrong);
+            }
+        }
+
+        // Fisher-Yates 隨機打亂演算法
+        for (let i = options.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [options[i], options[j]] = [options[j], options[i]];
+        }
+
+        // 渲染按鈕
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        options.forEach(optionText => {
+            const button = document.createElement('button');
+            button.className = 'option-btn';
+            button.innerText = optionText;
+            button.onclick = () => selectOption(button, optionText);
+            container.appendChild(button);
+        });
+    }
+
+    // 玩家點選答案
+    function selectOption(selectedButton, chosenText) {
+        if (hasAnswered) return; // 答過了就不給點
+        hasAnswered = true;
+
+        const container = document.getElementById('options-container');
+        const buttons = container.getElementsByClassName('option-btn');
+        const resultMsg = document.getElementById('result-msg');
+
+        // 禁用所有按鈕並顯示正確答案
+        for (let btn of buttons) {
+            btn.disabled = true;
+            if (btn.innerText === currentQuestion.correctAnswer) {
+                btn.classList.add('correct'); // 正確的變綠色
+            }
+        }
+
+        // 判斷玩家點的是否正確
+        if (chosenText === currentQuestion.correctAnswer) {
+            resultMsg.innerHTML = '<span class="text-success">🎉 答對了！</span>';
+        } else {
+            selectedButton.classList.add('wrong'); // 點錯的變紅色
+            resultMsg.innerHTML = '<span class="text-error">❌ 答錯囉！</span>';
+        }
+
+        // 顯示下一題按鈕
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 初始化遊戲
+    initData();
+    nextQuestion();
+</script>
+
+</body>
+</html>
